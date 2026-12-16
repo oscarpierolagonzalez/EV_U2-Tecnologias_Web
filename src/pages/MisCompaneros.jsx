@@ -3,6 +3,7 @@ import {
   buscarUsuarios,
   dejarDeSeguirUsuario,
   obtenerAmigos,
+  obtenerSeguidores,
   seguirUsuario,
 } from '../services/usuario'
 
@@ -231,8 +232,9 @@ function ModalDejarDeSeguir({ usuario, enviando, alCancelar, alConfirmar }) {
   )
 }
 
-function MisCompaneros({ alExpirarSesion }) {
+function MisCompaneros({ alExpirarSesion, onContadoresChange }) {
   const [amigos, setAmigos] = useState([])
+  const [seguidores, setSeguidores] = useState([])
   const [cargando, setCargando] = useState(true)
   const [error, setError] = useState(null)
   const [busqueda, setBusqueda] = useState('')
@@ -243,6 +245,8 @@ function MisCompaneros({ alExpirarSesion }) {
   const [errorAccion, setErrorAccion] = useState('')
   const [confirmarDejar, setConfirmarDejar] = useState(null)
   const busquedaId = useRef(0)
+  const amigosRef = useRef(amigos)
+  const seguidoresRef = useRef(seguidores)
 
   // ids de los que sigo: sirve para pintar "Siguiendo" en resultados
   const siguiendoIds = useMemo(
@@ -250,10 +254,24 @@ function MisCompaneros({ alExpirarSesion }) {
     [amigos],
   )
 
-  // carga inicial: la lista de amigos al entrar a la vista
   useEffect(() => {
-    obtenerAmigos()
-      .then(setAmigos)
+    amigosRef.current = amigos
+    seguidoresRef.current = seguidores
+  }, [amigos, seguidores])
+
+  // carga inicial: listas de usuarios que sigo y que me siguen
+  useEffect(() => {
+    Promise.all([obtenerAmigos(), obtenerSeguidores()])
+      .then(([siguiendo, meSiguen]) => {
+        amigosRef.current = siguiendo
+        seguidoresRef.current = meSiguen
+        setAmigos(siguiendo)
+        setSeguidores(meSiguen)
+        onContadoresChange?.({
+          followingCount: siguiendo.length,
+          followersCount: meSiguen.length,
+        })
+      })
       .catch((e) => {
         if (e.status === 401) {
           alExpirarSesion?.()
@@ -262,7 +280,7 @@ function MisCompaneros({ alExpirarSesion }) {
         setError(e.message)
       })
       .finally(() => setCargando(false))
-  }, [alExpirarSesion])
+  }, [alExpirarSesion, onContadoresChange])
 
   // al teclear: menos de 2 caracteres limpia al tiro; con 2+ se marca
   // "buscando" y el efecto de abajo consulta tras el debounce
@@ -306,15 +324,26 @@ function MisCompaneros({ alExpirarSesion }) {
   }, [busqueda, alExpirarSesion])
 
   function agregarAmigo(u) {
-    setAmigos((a) =>
-      a.some((x) => x.id === u.id)
-        ? a
-        : [...a, { id: u.id, name: u.name, lastName: u.lastName }],
-    )
+    const actuales = amigosRef.current
+    const siguientes = actuales.some((x) => x.id === u.id)
+      ? actuales
+      : [...actuales, { id: u.id, name: u.name, lastName: u.lastName }]
+    amigosRef.current = siguientes
+    setAmigos(siguientes)
+    onContadoresChange?.({
+      followingCount: siguientes.length,
+      followersCount: seguidoresRef.current.length,
+    })
   }
 
   function quitarAmigo(id) {
-    setAmigos((a) => a.filter((x) => x.id !== id))
+    const siguientes = amigosRef.current.filter((a) => a.id !== id)
+    amigosRef.current = siguientes
+    setAmigos(siguientes)
+    onContadoresChange?.({
+      followingCount: siguientes.length,
+      followersCount: seguidoresRef.current.length,
+    })
     setConfirmarDejar(null)
   }
 
@@ -396,7 +425,7 @@ function MisCompaneros({ alExpirarSesion }) {
           type="search"
           value={busqueda}
           onChange={(e) => cambiarBusqueda(e.target.value)}
-          placeholder="Buscar compañeros por nombre o correo…"
+          placeholder="Buscar compañeros por nombre o apellido…"
           aria-label="Buscar compañeros"
           className="w-full rounded-full border border-neutral-200 bg-white py-3 pr-11 pl-11 text-sm text-cft-carbon shadow-sm placeholder-neutral-400 transition-colors outline-none focus:border-cft-naranja focus:ring-2 focus:ring-cft-naranja/20"
         />
@@ -447,7 +476,7 @@ function MisCompaneros({ alExpirarSesion }) {
                 Nadie coincide con &quot;{busqueda.trim()}&quot;
               </p>
               <p className="mt-1 text-xs text-neutral-400">
-                Prueba con el nombre, apellido o correo de tu compañero
+                Prueba con el nombre o apellido de tu compañero
               </p>
             </div>
           ) : (
@@ -545,6 +574,39 @@ function MisCompaneros({ alExpirarSesion }) {
                 enviando={!!enviando[u.id]}
                 alConfirmarDejar={setConfirmarDejar}
               />
+            ))}
+          </div>
+        )}
+      </section>
+
+      <section className="space-y-3">
+        <p className="text-[11px] font-semibold uppercase tracking-[0.14em] text-neutral-400">
+          Seguidores {!cargando && `· ${seguidores.length}`}
+        </p>
+        {cargando && (
+          <p className="text-sm text-neutral-500">Cargando seguidores…</p>
+        )}
+        {!cargando && !error && seguidores.length === 0 && (
+          <p className="rounded-2xl border border-dashed border-neutral-300 bg-white p-6 text-center text-sm text-neutral-500">
+            Aún no tienes seguidores.
+          </p>
+        )}
+        {!cargando && !error && seguidores.length > 0 && (
+          <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+            {seguidores.map((seguidor, indice) => (
+              <article
+                key={seguidor.id}
+                className="flex items-center gap-3 rounded-2xl border border-neutral-200 bg-white p-4 shadow-sm"
+              >
+                <div
+                  className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-gradient-to-br ${AVATAR_GRADIENTS[indice % AVATAR_GRADIENTS.length]} text-xs font-bold text-white`}
+                >
+                  {iniciales(seguidor)}
+                </div>
+                <p className="truncate text-sm font-semibold text-cft-carbon">
+                  {nombreCompleto(seguidor)}
+                </p>
+              </article>
             ))}
           </div>
         )}

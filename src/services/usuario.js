@@ -1,5 +1,53 @@
 import { apiFetch } from './api'
 
+// GET /auth/me → { user } del usuario autenticado
+export async function obtenerMiPerfil() {
+  const datos = await apiFetch(
+    '/auth/me',
+    {},
+    'No se pudo obtener tu perfil',
+  )
+  if (!datos?.user) {
+    throw new Error('El servidor devolvió un perfil con formato inválido')
+  }
+  return datos.user
+}
+
+// PUT /auth/me → actualiza nombre, apellido y RUT (el correo no es editable)
+export async function actualizarMiPerfil(perfil) {
+  const datos = await apiFetch(
+    '/auth/me',
+    {
+      method: 'PUT',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        name: perfil.name,
+        lastName: perfil.lastName,
+        rut: perfil.rut,
+      }),
+    },
+    'No se pudo actualizar tu perfil',
+  )
+  return datos?.user ?? datos ?? perfil
+}
+
+// PUT /auth/me/password → cambia la contraseña del usuario autenticado
+export async function cambiarMiContrasena(currentPassword, newPassword) {
+  if (newPassword.length < 6) {
+    throw new Error('La nueva contraseña debe tener al menos 6 caracteres')
+  }
+
+  return apiFetch(
+    '/auth/me/password',
+    {
+      method: 'PUT',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ currentPassword, newPassword }),
+    },
+    'No se pudo cambiar la contraseña',
+  )
+}
+
 // GET /users → devuelve la lista de usuarios registrados
 export async function obtenerUsuarios() {
   const datos = await apiFetch('/users', {}, 'No se pudieron obtener los usuarios')
@@ -27,6 +75,16 @@ export async function obtenerAmigos() {
     'No se pudieron obtener tus amigos',
   )
   return datos.following
+}
+
+// GET /users/me/followers → { followers } con quienes me siguen
+export async function obtenerSeguidores() {
+  const datos = await apiFetch(
+    '/users/me/followers',
+    {},
+    'No se pudieron obtener tus seguidores',
+  )
+  return datos.followers
 }
 
 // POST /users/:id/follow → { following: true, followersCount }

@@ -50,6 +50,8 @@ API lista en https://backend-react-fcsl.onrender.com/api-backend
 | POST | `/auth/register` | No | Registrar un usuario nuevo |
 | POST | `/auth/login` | No | Iniciar sesión y obtener token |
 | GET | `/auth/me` | Sí | Datos del usuario autenticado |
+| PUT | `/auth/me` | Sí | Actualizar nombre, apellido y RUT del usuario |
+| PUT | `/auth/me/password` | Sí | Cambiar la contraseña del usuario |
 | GET | `/posts` | No | Listar todos los posts |
 | GET | `/posts/:id` | No | Post completo: autor, conteos, comentarios y reacciones |
 | POST | `/posts` | Sí | Crear un post |
@@ -66,6 +68,15 @@ API lista en https://backend-react-fcsl.onrender.com/api-backend
 | DELETE | `/comment-reactions/:id` | No | Quitar una reacción de un comentario |
 | GET | `/users` | No | Listar usuarios |
 | GET | `/users/:id` | No | Usuario con sus posts |
+| GET | `/users/search?q=<texto>` | Sí | Buscar usuarios por nombre o apellido |
+| GET | `/users/me/following` | Sí | Listar usuarios que sigo |
+| GET | `/users/me/followers` | Sí | Listar usuarios que me siguen |
+| POST | `/users/:id/follow` | Sí | Seguir a un usuario |
+| DELETE | `/users/:id/follow` | Sí | Dejar de seguir a un usuario |
+| GET | `/notifications` | Sí | Listar notificaciones del usuario |
+| GET | `/notifications/unread-count` | Sí | Consultar notificaciones no leídas |
+| PUT | `/notifications/:id/read` | Sí | Marcar una notificación como leída |
+| PUT | `/notifications/read-all` | Sí | Marcar todas las notificaciones como leídas |
 
 > **Reacciones y comentarios no piden token** (por ahora). Si quien
 > reacciona/comenta inició sesión, tu frontend envía `"userId": <id del usuario>`
