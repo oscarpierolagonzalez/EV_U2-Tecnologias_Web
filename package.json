@@ -3,7 +3,7 @@
   "private": true,
   "version": "0.0.0",
   "type": "module",
-  "homepage": "https://cayocft.github.io/mi-clase-react",
+  "homepage": "https://oscarpierolagonzalez.github.io/EV_U2-Tecnologias_Web",
   "scripts": {
     "dev": "vite",
     "build": "vite build",

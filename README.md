@@ -11,8 +11,8 @@ Frontend en React + Vite para la comunidad de la clase: registro de estudiantes 
 ## Instalación
 
 ```bash
-git clone https://github.com/cayocft/mi-clase-react.git
-cd mi-clase-react
+git clone https://github.com/oscarpierolagonzalez/EV_U2-Tecnologias_Web.git
+cd EV_U2-Tecnologias_Web
 npm install
 ```
 
@@ -33,7 +33,7 @@ npm run preview   # previsualizar el build
 npm run deploy    # publicar en GitHub Pages
 ```
 
-Deploy: https://cayocft.github.io/mi-clase-react/
+Deploy: https://oscarpierolagonzalez.github.io/EV_U2-Tecnologias_Web/
 
 ## Stack
 
